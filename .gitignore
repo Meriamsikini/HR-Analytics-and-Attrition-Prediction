@@ -27,8 +27,8 @@ env/
 .DS_Store
 Thumbs.db
 
-# All trained models
-models/trained_models/
+# Ignore trained models except the active Logistic Regression artifact
+models/trained_models/*
 
 # All model files, wherever they are located
 *.joblib
@@ -40,6 +40,10 @@ models/trained_models/
 *.pth
 *.onnx
 *.safetensors
+!models/trained_models/logistic_regression_platt_sigmoid.joblib
 
 # Generated outputs
 outputs/
+.png
+
+reports/rapport_technique_attrition.md
