@@ -57,4 +57,3 @@ Start Streamlit:
 .\.venv\Scripts\python.exe -m streamlit run scripts\Visualise_The_prediction.py
 ```
 
-Screenshot PNG files are ignored by `.gitignore`.
