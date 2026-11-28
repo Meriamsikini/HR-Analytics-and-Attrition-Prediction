@@ -44,6 +44,8 @@ models/trained_models/*
 
 # Generated outputs
 outputs/
-*.png
-
 reports/rapport_technique_attrition.md
+
+# Screenshot PNG files
+*.png
+*.PNG
