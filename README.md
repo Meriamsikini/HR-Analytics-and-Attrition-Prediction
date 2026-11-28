@@ -29,6 +29,7 @@ This project focuses on analyzing and predicting employee attrition using Python
    - Encoded categorical variables using `encoding-dataset.py`.
 
 4. **Machine Learning Modeling**
+<<<<<<< HEAD
    - Compared Random Forest, XGBoost, and Logistic Regression for attrition prediction.
    - Evaluated precision, recall, F1/F2, balanced accuracy, ROC-AUC, average precision,
      Brier score, confusion matrices, and classification reports.
@@ -36,6 +37,13 @@ This project focuses on analyzing and predicting employee attrition using Python
 5. **Result Visualization**
    - Streamlit app with side-by-side KPI cards, compact model comparison, and
      expandable prediction and validation details.
+=======
+   - Used `RandomForestClassifier` and `XGBoost` to predict employee attrition.
+   - Evaluated with accuracy, confusion matrix, and classification report.
+
+5. **Result Visualization**
+   - Streamlit app to visualize predictions interactively.
+>>>>>>> 6446cb41e37cd85e8ac3a8783b21c1658bbed814
 
 ## 🧰 Technologies Used
 
@@ -44,6 +52,7 @@ This project focuses on analyzing and predicting employee attrition using Python
 - Streamlit
 - Jupyter Notebook
 
+<<<<<<< HEAD
 ## ⚖️ Attrition model tuning and evaluation
 
 The dashboard compares Random Forest, XGBoost, and Logistic Regression with
@@ -70,6 +79,8 @@ Install dependencies with `.venv\Scripts\python.exe -m pip install -r requiremen
 then start the dashboard with
 `.venv\Scripts\python.exe -m streamlit run scripts\Visualise_The_prediction.py`.
 
+=======
+>>>>>>> 6446cb41e37cd85e8ac3a8783b21c1658bbed814
 
 ### 📊 Visualization Screenshots
 ![Prediction Screenshot](https://github.com/Meriamsikini/HR-Analytics-and-Attrition-Prediction/blob/main/Capture%20d%E2%80%99%C3%A9cran%202025-06-27%20203840.png?raw=true.png)
