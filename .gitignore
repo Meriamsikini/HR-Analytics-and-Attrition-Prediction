@@ -27,10 +27,27 @@ env/
 .DS_Store
 Thumbs.db
 
-# Ignore trained models except the active Logistic Regression artifact
-models/trained_models/*
+# Keep the standalone Logistic Regression F1 pipeline and its dashboard.
+/scripts/**
+!/scripts/train_logistic_regression_f1.py
+!/scripts/Visualise_The_prediction.py
 
-# All model files, wherever they are located
+# Keep only this pipeline's generated metadata and estimator.
+/models/**
+!/models/metadata_logistic_regression_f1.json
+!/models/trained_models/
+!/models/trained_models/logistic_regression_platt_sigmoid_f1.joblib
+
+# Keep only the raw dataset consumed by the F1 training pipeline.
+/data/**
+!/data/HR-Employees-cleaning.csv
+
+# Other analysis assets are not part of this pipeline.
+/notebooks/**
+/visualisation/**
+/reports/**
+
+# Model artifacts outside the F1 pipeline
 *.joblib
 *.pkl
 *.pickle
@@ -40,12 +57,9 @@ models/trained_models/*
 *.pth
 *.onnx
 *.safetensors
-!models/trained_models/logistic_regression_platt_sigmoid.joblib
-
-# Generated outputs
-outputs/
-reports/rapport_technique_attrition.md
+!/models/trained_models/logistic_regression_platt_sigmoid_f1.joblib
 
 # Screenshot PNG files
 *.png
 *.PNG
+*.md
