@@ -43,7 +43,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_PATH = PROJECT_ROOT / "data" / "HR-Employees-cleaning.csv"
 OUTPUT_DIR = PROJECT_ROOT / "models"
 MODEL_DIR = OUTPUT_DIR / "trained_models"
-METADATA_PATH = OUTPUT_DIR / "metadata_logistic_regression_f1.json"
+METADATA_PATH = OUTPUT_DIR / "metadata.json"
 MODEL_PATH = MODEL_DIR / "logistic_regression_platt_sigmoid_f1.joblib"
 
 RANDOM_STATE = 42
