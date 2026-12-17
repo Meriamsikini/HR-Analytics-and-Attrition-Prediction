@@ -34,10 +34,10 @@ Thumbs.db
 
 # Keep only this pipeline's generated metadata and estimator.
 /models/**
-!/models/metadata_logistic_regression_f1.json
+!/models/metadata.json
 !/models/trained_models/
 !/models/trained_models/logistic_regression_platt_sigmoid_f1.joblib
-
+/models/
 # Keep only the raw dataset consumed by the F1 training pipeline.
 /data/**
 !/data/HR-Employees-cleaning.csv
@@ -63,3 +63,4 @@ Thumbs.db
 *.png
 *.PNG
 *.md
+*models/metadata_logistic_regression_f1.json

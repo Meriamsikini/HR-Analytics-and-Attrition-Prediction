@@ -1,7 +1,7 @@
 """Streamlit dashboard for the Logistic Regression F1-threshold model."""
 
 import json
-from io import StringIO
+import sys
 from pathlib import Path
 
 import joblib
@@ -12,6 +12,15 @@ import seaborn as sns
 import streamlit as st
 from sklearn.metrics import confusion_matrix
 from sklearn.model_selection import train_test_split
+
+# Reuse the exact data-loading and feature-engineering code used for training,
+# so the dashboard can never drift from the training pipeline.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from train_logistic_regression_f1 import (  # noqa: E402
+    add_engineered_features,
+    normalize_target,
+    read_training_data,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = PROJECT_ROOT / "data" / "HR-Employees-cleaning.csv"
@@ -24,47 +33,17 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-
-@st.cache_data
-def read_training_data(csv_path):
-    csv_path = Path(csv_path)
-    lines = csv_path.read_text(encoding="utf-8-sig").splitlines()
-    if lines and lines[0].strip() == "<<<<<<< HEAD":
-        try:
-            separator = next(
-                index
-                for index, line in enumerate(lines[1:], start=1)
-                if line.strip() == "======="
-            )
-        except StopIteration as error:
-            raise ValueError(f"Unclosed merge conflict in {csv_path}.") from error
-        head_text = "\n".join(lines[1:separator])
-        if not head_text.strip():
-            raise ValueError(f"The HEAD section is empty in {csv_path}.")
-        return pd.read_csv(StringIO(head_text))
-    if any(line.startswith(("<<<<<<<", "=======", ">>>>>>>")) for line in lines):
-        raise ValueError(f"Unresolved merge markers found in {csv_path}.")
-    return pd.read_csv(csv_path)
-
-
-def normalize_target(target):
-    if pd.api.types.is_numeric_dtype(target):
-        normalized = target.astype(int)
-    else:
-        normalized = target.astype("string").str.strip().str.lower().map(
-            {"no": 0, "yes": 1}
-        )
-    labels = set(normalized.dropna().unique())
-    if normalized.isna().any() or labels != {0, 1}:
-        raise ValueError("Attrition must contain both binary labels Yes/No or 0/1.")
-    return normalized.astype(int)
+cached_read_training_data = st.cache_data(read_training_data)
 
 
 @st.cache_resource
 def load_saved_model(metadata_path):
     metadata_path = Path(metadata_path)
     if not metadata_path.exists():
-        raise FileNotFoundError(f"F1 metadata not found: {metadata_path}")
+        raise FileNotFoundError(
+            f"F1 metadata not found: {metadata_path}. "
+            "Run scripts/train_logistic_regression_f1.py first."
+        )
     with metadata_path.open(encoding="utf-8") as file:
         metadata = json.load(file)
     if metadata.get("threshold_selection", {}).get("policy") != (
@@ -92,24 +71,33 @@ if not DATA_PATH.exists():
     raise FileNotFoundError(f"Training dataset not found: {DATA_PATH}")
 
 metadata, model_details, estimator, threshold = load_saved_model(str(METADATA_PATH))
-data = read_training_data(str(DATA_PATH))
+data = cached_read_training_data(str(DATA_PATH))
 if "Attrition" not in data:
     raise ValueError("The training dataset has no 'Attrition' target.")
 data = data.dropna(subset=["Attrition"]).copy()
 target = normalize_target(data["Attrition"])
-features = data.drop(columns=["Attrition"])
+raw_features = data.drop(columns=["Attrition"])
 excluded = metadata["feature_selection"]["excluded_features"]
-features = features.drop(columns=list(excluded), errors="ignore")
+features = add_engineered_features(
+    raw_features.drop(columns=list(excluded), errors="ignore")
+)
 
-_, x_test_raw, _, y_test = train_test_split(
+feature_columns = model_details["selected_features"]
+missing_columns = [name for name in feature_columns if name not in features.columns]
+if missing_columns:
+    raise ValueError(
+        "The dataset no longer contains the model features: "
+        + ", ".join(missing_columns)
+    )
+
+_, x_test_all, _, y_test = train_test_split(
     features,
     target,
     test_size=0.2,
     random_state=metadata["split"]["random_state"],
     stratify=target,
 )
-feature_columns = model_details["selected_features"]
-x_test = x_test_raw.reindex(columns=feature_columns)
+x_test = x_test_all[feature_columns]
 probabilities = estimator.predict_proba(x_test)[:, 1]
 predictions = (probabilities >= threshold).astype(int)
 test_metrics = model_details["metrics"]["test"]
@@ -165,11 +153,11 @@ st.info(
 )
 
 prediction_labels = {0: "Stay", 1: "Attrition"}
-employee_ids = (
-    x_test_raw["EmployeeNumber"].to_numpy()
-    if "EmployeeNumber" in x_test_raw
-    else x_test_raw.index.to_numpy()
-)
+# EmployeeNumber is excluded from the model features, so read it from the raw data.
+if "EmployeeNumber" in data:
+    employee_ids = data.loc[x_test.index, "EmployeeNumber"].to_numpy()
+else:
+    employee_ids = x_test.index.to_numpy()
 prediction_table = pd.DataFrame(
     {
         "Identifiant employé": employee_ids,
@@ -177,7 +165,7 @@ prediction_table = pd.DataFrame(
         "Attrition prédite": [
             prediction_labels[int(value)] for value in predictions
         ],
-        "Probabilité d'attrition": probabilities,
+        "Probabilité d'attrition (%)": probabilities * 100,
     }
 )
 with st.expander("Prédictions individuelles sur le test", expanded=False):
@@ -186,7 +174,9 @@ with st.expander("Prédictions individuelles sur le test", expanded=False):
         hide_index=True,
         width="stretch",
         column_config={
-            "Probabilité d'attrition": st.column_config.NumberColumn(format="%.1%")
+            "Probabilité d'attrition (%)": st.column_config.NumberColumn(
+                format="%.1f"
+            )
         },
     )
 
@@ -227,6 +217,8 @@ with chart_columns[1]:
     axis.legend()
     st.pyplot(figure, width="stretch")
     plt.close(figure)
+    if model_details.get("precision_recall_curve_note"):
+        st.caption(model_details["precision_recall_curve_note"])
 
 st.subheader("Calibration avant / après Platt (test)")
 calibration_comparison = model_details["calibration_comparison"]
@@ -265,9 +257,9 @@ for strategy, details in metadata["strategy_comparison"].items():
             "Stratégie": details["name"],
             "Average Precision CV": details["search_cv_mean_average_precision"],
             "Average Precision OOF": details["oof_average_precision"],
-            "F1 OOF au seuil 0,5": scores["f1"],
-            "Précision OOF au seuil 0,5": scores["precision"],
-            "Rappel OOF au seuil 0,5": scores["recall"],
+            "F1 OOF au seuil 0,5 (%)": scores["f1"] * 100,
+            "Précision OOF au seuil 0,5 (%)": scores["precision"] * 100,
+            "Rappel OOF au seuil 0,5 (%)": scores["recall"] * 100,
             "Sélectionnée": (
                 strategy == metadata["imbalance_handling"]["selected_strategy"]
             ),
@@ -280,9 +272,11 @@ st.dataframe(
     column_config={
         "Average Precision CV": st.column_config.NumberColumn(format="%.3f"),
         "Average Precision OOF": st.column_config.NumberColumn(format="%.3f"),
-        "F1 OOF au seuil 0,5": st.column_config.NumberColumn(format="%.1%"),
-        "Précision OOF au seuil 0,5": st.column_config.NumberColumn(format="%.1%"),
-        "Rappel OOF au seuil 0,5": st.column_config.NumberColumn(format="%.1%"),
+        "F1 OOF au seuil 0,5 (%)": st.column_config.NumberColumn(format="%.1f"),
+        "Précision OOF au seuil 0,5 (%)": st.column_config.NumberColumn(
+            format="%.1f"
+        ),
+        "Rappel OOF au seuil 0,5 (%)": st.column_config.NumberColumn(format="%.1f"),
     },
 )
 
@@ -290,6 +284,10 @@ details_columns = st.columns(2)
 with details_columns[0]:
     st.subheader("Stabilité en validation croisée")
     stability = model_details["cv_stability"]
+    st.caption(
+        f"{stability['fold_count']} plis, métriques évaluées au seuil "
+        f"{stability['evaluated_at_threshold']:.3f}."
+    )
     stability_table = pd.DataFrame(
         [
             {
