@@ -232,5 +232,3 @@ Python · Pandas · NumPy · Scikit-learn · Imbalanced-learn · Joblib · Matpl
 ## Author
 
 **Meriam Sikini**
-
-[GitHub](https://github.com/Meriamsikini) · [Portfolio](https://meriam-sikini.vercel.app)
