@@ -24,7 +24,7 @@ from train_logistic_regression_f1 import (  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = PROJECT_ROOT / "data" / "HR-Employees-cleaning.csv"
-METADATA_PATH = PROJECT_ROOT / "models" / "metadata_logistic_regression_f1.json"
+METADATA_PATH = PROJECT_ROOT / "models" / "metadata.json"
 MODEL_KEY = "logistic_regression"
 
 st.set_page_config(
