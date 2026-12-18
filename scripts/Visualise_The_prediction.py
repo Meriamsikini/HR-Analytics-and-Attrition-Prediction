@@ -1,29 +1,21 @@
 """Streamlit dashboard for the Logistic Regression F1-threshold model."""
 
 import json
-import sys
 from pathlib import Path
 
-import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
 import streamlit as st
-from sklearn.metrics import confusion_matrix
-from sklearn.model_selection import train_test_split
 
-# Reuse the exact data-loading and feature-engineering code used for training,
-# so the dashboard can never drift from the training pipeline.
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from train_logistic_regression_f1 import (  # noqa: E402
-    add_engineered_features,
-    normalize_target,
-    read_training_data,
-)
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = PROJECT_ROOT / "data" / "HR-Employees-cleaning.csv"
+METADATA_PATH = PROJECT_ROOT / "models" / "metadata.json"
+MODEL_KEY = "logistic_regression"
+
 METADATA_PATH = PROJECT_ROOT / "models" / "metadata.json"
 MODEL_KEY = "logistic_regression"
 
@@ -33,11 +25,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-cached_read_training_data = st.cache_data(read_training_data)
-
-
-@st.cache_resource
-def load_saved_model(metadata_path):
+def load_metadata(metadata_path):
     metadata_path = Path(metadata_path)
     if not metadata_path.exists():
         raise FileNotFoundError(
@@ -54,69 +42,31 @@ def load_saved_model(metadata_path):
     model_details = metadata.get("models", {}).get(MODEL_KEY)
     if model_details is None:
         raise ValueError("F1 metadata does not contain Logistic Regression results.")
-    model_path = metadata_path.parent / model_details["model_file"]
-    if not model_path.exists():
-        raise FileNotFoundError(f"F1 model artifact not found: {model_path}")
-    bundle = joblib.load(model_path)
     threshold = float(metadata["threshold_selection"]["threshold"])
-    if bundle.get("threshold_policy") != "maximize_f1_on_calibrated_oof":
-        raise ValueError("The loaded estimator is not the F1-optimized model.")
-    if not np.isclose(float(bundle["threshold"]), threshold):
-        raise ValueError("Saved model and metadata contain different thresholds.")
-    return metadata, model_details, bundle["estimator"], threshold
+    if not np.isclose(float(model_details["threshold"]), threshold):
+        raise ValueError("F1 threshold values are inconsistent within metadata.json.")
+    return metadata, model_details, threshold
 
 
 st.title("Prévision de l'attrition — Logistic Regression")
-if not DATA_PATH.exists():
-    raise FileNotFoundError(f"Training dataset not found: {DATA_PATH}")
-
-metadata, model_details, estimator, threshold = load_saved_model(str(METADATA_PATH))
-data = cached_read_training_data(str(DATA_PATH))
-if "Attrition" not in data:
-    raise ValueError("The training dataset has no 'Attrition' target.")
-data = data.dropna(subset=["Attrition"]).copy()
-target = normalize_target(data["Attrition"])
-raw_features = data.drop(columns=["Attrition"])
-excluded = metadata["feature_selection"]["excluded_features"]
-features = add_engineered_features(
-    raw_features.drop(columns=list(excluded), errors="ignore")
-)
-
-feature_columns = model_details["selected_features"]
-missing_columns = [name for name in feature_columns if name not in features.columns]
-if missing_columns:
-    raise ValueError(
-        "The dataset no longer contains the model features: "
-        + ", ".join(missing_columns)
+if not METADATA_PATH.exists():
+    raise FileNotFoundError(
+        f"F1 metadata not found: {METADATA_PATH}. "
+        "Run scripts/train_logistic_regression_f1.py first."
     )
-
-_, x_test_all, _, y_test = train_test_split(
-    features,
-    target,
-    test_size=0.2,
-    random_state=metadata["split"]["random_state"],
-    stratify=target,
+metadata, model_details, threshold = load_metadata(
+    str(METADATA_PATH)
 )
-x_test = x_test_all[feature_columns]
-probabilities = estimator.predict_proba(x_test)[:, 1]
-predictions = (probabilities >= threshold).astype(int)
 test_metrics = model_details["metrics"]["test"]
 actual_confusion = np.asarray(test_metrics["confusion_matrix"])
-computed_confusion = confusion_matrix(
-    y_test,
-    predictions,
-    labels=[0, 1],
-)
-if not np.array_equal(actual_confusion, computed_confusion):
-    raise ValueError("Predictions do not match the test metrics in F1 metadata.")
 
 st.caption(
     f"Modèle calibré Platt · stratégie : {model_details['strategy']} · "
     f"seuil maximisant F1 : {threshold:.3f}"
 )
 st.caption(
-    "Les résultats ci-dessous correspondent au jeu de test indépendant "
-    "et non rééchantillonné."
+    "Toutes les valeurs et visualisations sont chargées depuis "
+    "models/metadata.json. Aucun modèle n'est chargé ni réexécuté."
 )
 
 st.subheader("Métriques du test")
@@ -151,34 +101,6 @@ st.info(
     f"Rappel OOF : {threshold_details['cv_recall']:.1%}. "
     "Le test n'a pas servi au choix du seuil."
 )
-
-prediction_labels = {0: "Stay", 1: "Attrition"}
-# EmployeeNumber is excluded from the model features, so read it from the raw data.
-if "EmployeeNumber" in data:
-    employee_ids = data.loc[x_test.index, "EmployeeNumber"].to_numpy()
-else:
-    employee_ids = x_test.index.to_numpy()
-prediction_table = pd.DataFrame(
-    {
-        "Identifiant employé": employee_ids,
-        "Attrition réelle": [prediction_labels[int(value)] for value in y_test],
-        "Attrition prédite": [
-            prediction_labels[int(value)] for value in predictions
-        ],
-        "Probabilité d'attrition (%)": probabilities * 100,
-    }
-)
-with st.expander("Prédictions individuelles sur le test", expanded=False):
-    st.dataframe(
-        prediction_table,
-        hide_index=True,
-        width="stretch",
-        column_config={
-            "Probabilité d'attrition (%)": st.column_config.NumberColumn(
-                format="%.1f"
-            )
-        },
-    )
 
 chart_columns = st.columns(2)
 with chart_columns[0]:

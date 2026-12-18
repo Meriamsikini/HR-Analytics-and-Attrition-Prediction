@@ -7,3 +7,5 @@ scikit-learn==1.9.1
 seaborn==0.13.2
 sklearn-compat==0.1.6
 streamlit==1.67.0
+optuna
+missingno

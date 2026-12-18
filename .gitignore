@@ -27,27 +27,27 @@ env/
 .DS_Store
 Thumbs.db
 
-# Keep the standalone Logistic Regression F1 pipeline and its dashboard.
-/scripts/**
-!/scripts/train_logistic_regression_f1.py
-!/scripts/Visualise_The_prediction.py
+# Keep only the two explicitly requested training scripts.
+/scripts/*
+!/scripts/logistic_attrition2.py
+!/scripts/xgboost_attrition2.py
 
-# Keep only this pipeline's generated metadata and estimator.
-/models/**
-!/models/metadata.json
+# Ignore model outputs except the two requested estimators.
+/models/*
 !/models/trained_models/
-!/models/trained_models/logistic_regression_platt_sigmoid_f1.joblib
-/models/
+/models/trained_models/*
+!/models/trained_models/logreg_attrition2.joblib
+!/models/trained_models/xgb_attrition2.joblib
+
 # Keep only the raw dataset consumed by the F1 training pipeline.
-/data/**
-!/data/HR-Employees-cleaning.csv
+
 
 # Other analysis assets are not part of this pipeline.
-/notebooks/**
-/visualisation/**
+
+
 /reports/**
 
-# Model artifacts outside the F1 pipeline
+# Ignore all model artifacts unless explicitly allowed below.
 *.joblib
 *.pkl
 *.pickle
@@ -57,10 +57,13 @@ Thumbs.db
 *.pth
 *.onnx
 *.safetensors
-!/models/trained_models/logistic_regression_platt_sigmoid_f1.joblib
+!logreg_attrition2.joblib
+!xgb_attrition2.joblib
+
+!/models/trained_models/logreg_attrition2.joblib
+!/models/trained_models/xgb_attrition2.joblib
 
 # Screenshot PNG files
 *.png
 *.PNG
 *.md
-*models/metadata_logistic_regression_f1.json
