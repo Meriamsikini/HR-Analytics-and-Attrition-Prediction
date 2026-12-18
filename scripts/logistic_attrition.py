@@ -175,7 +175,7 @@ def main():
     ap.add_argument("--data", default=str(DEFAULT_DATA_PATH))
     ap.add_argument("--side", choices=["all", "head", "theirs"], default="all")
     ap.add_argument("--repeats", type=int, default=3, help="répétitions de la CV 5 plis")
-    ap.add_argument("--out", default="logreg_attrition2.joblib")
+    ap.add_argument("--out", default="logreg_attrition.joblib")
     args = ap.parse_args()
 
     df = read_full_csv(Path(args.data), args.side)
