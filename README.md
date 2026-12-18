@@ -1,19 +1,21 @@
 # HR Analytics & Employee Attrition Prediction
 
-An end-to-end HR analytics and machine learning project designed to analyze employee data, identify workforce trends, and predict employee attrition using a calibrated Logistic Regression model.
+An end-to-end HR analytics and machine learning project focused on understanding employee turnover patterns and predicting employee attrition. The project combines data preprocessing, exploratory analysis, feature engineering, class imbalance evaluation, hyperparameter optimization, and predictive modeling using Logistic Regression and XGBoost.
 
-The project combines data cleaning, exploratory data analysis, feature engineering, model comparison, probability calibration, and an interactive prediction dashboard.
+The objective is to identify employees at risk of leaving while balancing prediction quality, model interpretability, and practical HR decision-making.
 
 ## Project Overview
 
-Employee attrition can lead to increased recruitment costs, loss of organizational knowledge, and workforce instability. This project analyzes HR data to identify patterns associated with employee turnover and develops a binary classification model to estimate the likelihood of attrition.
+Employee attrition can increase recruitment costs, disrupt workforce planning, and result in the loss of organizational knowledge.
 
-**Key figures:**
-- **1,475 employees** analyzed.
-- **16.14% attrition rate**, highlighting class imbalance.
-- **34 initial input features** before feature engineering and selection.
-- **74% F1-score** on an independent test set.
-- **77.08% recall** for the Attrition class.
+This project analyzes HR data to identify factors associated with employee turnover and develops machine learning models to estimate employee attrition risk.
+
+**Dataset statistics:**
+- 1,475 employee records.
+- 16.1% employee attrition rate.
+- 38 input features after feature engineering and constant-feature removal.
+- Stratified 80/20 development/test split.
+- 1,180 training employees and 295 independent test employees.
 
 ## Repository Structure
 
@@ -21,18 +23,18 @@ Employee attrition can lead to increased recruitment costs, loss of organization
 HR-Analytics-and-Attrition-Prediction/
 │
 ├── data/
+│   ├── HR-Employees.csv
 │   └── HR-Employees-cleaning.csv
 │
 ├── models/
-│   ├── metadata.json
 │   └── trained_models/
-│       └── logistic_regression_platt_sigmoid_f1.joblib
 │
 ├── notebooks/
 │   └── HR_Analytics_Workflow.ipynb
 │
 ├── scripts/
-│   ├── train_logistic_regression_f1.py
+│   ├── logistic_attrition.py
+│   ├── xgboost_attrition.py
 │   └── Visualise_The_prediction.py
 │
 ├── visualisation/
@@ -44,138 +46,203 @@ HR-Analytics-and-Attrition-Prediction/
 
 ## 1. Data Preparation & Exploratory Analysis
 
-The dataset contains 1,475 employee records and a binary target variable, `Attrition`:
+The dataset contains 1,475 employee records with a binary target variable:
 
-- `No` (0): Employee stayed.
-- `Yes` (1): Employee left.
+- `No`: Employee stayed.
+- `Yes`: Employee left.
 
-The target distribution is imbalanced:
-- Stay: 1,237 employees (83.86%).
-- Attrition: 238 employees (16.14%).
+### Target distribution
 
-### Data cleaning
+| Class | Employees | Percentage |
+|---|---:|---:|
+| Stay | 1,237 | 83.86% |
+| Attrition | 238 | 16.14% |
+| **Total** | **1,475** | **100%** |
 
-The preparation workflow includes:
+The dataset exhibits a class imbalance, with employees who left representing approximately 16.1% of the observations.
 
-- Removing constant and irrelevant columns.
-- Handling missing values in `Age` and `MonthlyIncome` using median imputation.
-- Identifying and removing duplicate records.
-- Converting employment and promotion dates to datetime.
-- Checking inconsistent values and filtering invalid age and gender records.
-- Creating a derived `YearsToRetire` variable for exploratory analysis.
+### Data preprocessing
 
-### Exploratory Data Analysis
-
-The analysis explores:
-- Numerical distributions and descriptive statistics.
-- Employee age distribution.
-- Relationships and correlations between numerical variables.
-- HR indicators related to job satisfaction, compensation, tenure, and work conditions.
-
-A Power BI report is also included in the `visualisation/` directory.
-
-## 2. Machine Learning Pipeline
-
-The predictive workflow is implemented in `scripts/train_logistic_regression_f1.py`.
+The training pipelines include:
+- Duplicate record removal.
+- Handling of missing numerical and categorical values.
+- Detection and removal of constant features.
+- Date transformation and consistency checks.
+- Exclusion of identifiers and raw date columns.
+- Categorical encoding and numerical standardization.
 
 ### Feature engineering
 
-Four additional features are created:
+Several additional HR indicators are constructed:
 
-| Feature | Definition |
+| Feature | Description |
 |---|---|
-| `IncomePerJobLevel` | Monthly income relative to job level |
-| `TenureRatio` | Years at company relative to total working years |
-| `SatisfactionMean` | Mean of four satisfaction and work-life indicators |
-| `PromotionStagnation` | Years since last promotion relative to company tenure |
+| `TenureRatio` | Years at the company relative to total working experience. |
+| `IncomePerLevel` | Monthly income relative to job level. |
+| `IncomePerYearWorked` | Monthly income relative to total working experience. |
+| `PromoGap` | Difference between company tenure and years since the last promotion. |
+| `SatisfactionMean` | Average of satisfaction and work-life balance indicators. |
+| `HireYear` | Year of employee recruitment. |
+| `PromoYear` | Year of the last promotion. |
+| `PromoMissing` | Indicator for missing or invalid promotion dates. |
 
-Identifier and raw date variables are excluded. The deterministic `YearsToRetire` feature is also excluded to avoid redundant information.
+## 2. Machine Learning Methodology
 
-### Feature selection
+Two classification approaches are independently developed and evaluated.
 
-Feature selection is performed using two complementary approaches:
+### Model 1: Logistic Regression
 
-1. **Permutation importance:** evaluates the contribution of each feature to Average Precision.
-2. **L1 stability pruning:** evaluates how consistently features are retained across development folds.
+The first pipeline uses Logistic Regression with Elastic Net regularization (`L1` and `L2` penalties).
 
-Features are pruned only when both methods indicate low predictive value. Required and engineered features are protected.
-
-The selection process uses development data only.
-
-### Preprocessing
-
-The preprocessing pipeline includes:
-
-- Median imputation for numerical variables.
-- Standard scaling for numerical features.
-- Most-frequent imputation for categorical variables.
-- One-hot encoding with unknown-category handling.
-
-All preprocessing steps are fitted within training folds to prevent data leakage.
-
-### Class imbalance and model comparison
-
-Three Logistic Regression strategies are evaluated:
+Three imbalance-handling strategies are compared:
 
 - Baseline Logistic Regression.
-- Logistic Regression with `class_weight="balanced"`.
-- SMOTENC combined with Logistic Regression.
+- Class-weighted Logistic Regression.
+- SMOTENC oversampling.
 
-Hyperparameter optimization is performed through 5-fold stratified cross-validation, exploring 12 candidate values of the regularization parameter `C`.
+**Optimization and evaluation:**
+- GridSearchCV for hyperparameter optimization.
+- Stratified Group K-Fold cross-validation.
+- Average Precision (PR-AUC) as the optimization metric.
+- Repeated 5-fold cross-validation (3 repetitions).
+- F1-based decision threshold optimization using out-of-fold predictions.
 
-Average Precision is used to compare the strategies. The baseline strategy achieved the highest cross-validated Average Precision in the recorded experiment and was selected for the final model.
+The final strategy is selected by considering PR-AUC performance and model simplicity.
 
-SMOTENC is applied only within training folds when evaluating that strategy.
+### Model 2: XGBoost
 
-### Probability calibration and threshold optimization
+The second pipeline uses XGBoost to capture nonlinear relationships and interactions between employee characteristics.
 
-The selected model uses **Platt Scaling (sigmoid calibration)** to improve probability calibration.
+Three strategies are evaluated:
 
-Instead of relying on the default classification threshold of 0.50, the project selects a threshold that maximizes the F1-score using calibrated out-of-fold predictions on development data.
+- Baseline XGBoost.
+- XGBoost with `scale_pos_weight`.
+- XGBoost combined with SMOTENC.
 
-The final threshold is approximately **0.3513**.
+**Optimization and evaluation:**
+- Optuna hyperparameter optimization (30 trials per strategy).
+- Stratified Group K-Fold cross-validation.
+- Average Precision as the optimization objective.
+- Repeated 5-fold cross-validation (3 repetitions).
+- F1-based decision threshold selection using out-of-fold predictions.
 
-The independent test set is not used for hyperparameter tuning, calibration fitting, feature selection, or threshold selection.
+### Model selection
 
-## 3. Model Evaluation
+For both models, the baseline strategy is retained because its cross-validation performance is within one standard deviation of the best-performing strategy.
 
-The final model is evaluated on an independent stratified test set containing 295 employees, including 48 attrition cases.
+This avoids introducing additional complexity or artificial resampling without a meaningful improvement in predictive performance.
 
-### Test performance
+## 3. Experimental Results
 
-| Metric | Score |
-|---|---:|
-| Accuracy | 91.19% |
-| Precision (Attrition) | 71.15% |
-| Recall (Attrition) | 77.08% |
-| F1-score (Attrition) | 74.00% |
-| Balanced Accuracy | 85.51% |
-| ROC-AUC | 89.50% |
-| Average Precision | 78.00% |
+Both models were evaluated using the same independent test split containing 295 employees, including 48 attrition cases.
 
-### Confusion Matrix
+### Cross-validation comparison
+
+**Logistic Regression**
+
+| Strategy | PR-AUC | ROC-AUC | F1 |
+|---|---:|---:|---:|
+| Baseline | **0.595 ± 0.014** | **0.824 ± 0.003** | **0.568 ± 0.007** |
+| Class Weight | 0.591 ± 0.007 | 0.820 ± 0.002 | 0.560 ± 0.009 |
+| SMOTENC | 0.562 ± 0.008 | 0.811 ± 0.003 | 0.541 ± 0.010 |
+
+**XGBoost**
+
+| Strategy | PR-AUC | ROC-AUC | F1 |
+|---|---:|---:|---:|
+| Baseline | 0.575 ± 0.008 | **0.820 ± 0.003** | **0.555 ± 0.006** |
+| Scale Pos Weight | **0.576 ± 0.005** | 0.815 ± 0.002 | 0.549 ± 0.008 |
+| SMOTENC | 0.566 ± 0.008 | 0.803 ± 0.004 | 0.525 ± 0.019 |
+
+### Independent test performance
+
+| Metric | Logistic Regression | XGBoost |
+|---|---:|---:|
+| Accuracy | 86.78% | **87.80%** |
+| Precision (Attrition) | 59.20% | **64.30%** |
+| Recall (Attrition) | **60.40%** | 56.20% |
+| F1-score (Attrition) | 59.79% | **60.00%** |
+| ROC-AUC | **85.10%** | 83.38% |
+| PR-AUC | 65.21% | **67.10%** |
+| Decision threshold | 0.347 | 0.324 |
+
+### Confusion matrices
+
+**Logistic Regression**
+
+| | Predicted Stay | Predicted Attrition |
+|---|---:|---:|
+| Actual Stay | 227 | 20 |
+| Actual Attrition | 19 | 29 |
+
+**XGBoost**
 
 | | Predicted Stay | Predicted Attrition |
 |---|---:|---:|
 | Actual Stay | 232 | 15 |
-| Actual Attrition | 11 | 37 |
+| Actual Attrition | 21 | 27 |
 
-The selected threshold identifies 37 of the 48 employees who left in the test set, while maintaining a precision of approximately 71%.
+### Results interpretation
 
-## 4. Interactive Dashboard
+Both models achieve comparable F1-scores on the independent test set.
 
-The Streamlit dashboard provides:
+- Logistic Regression achieves higher Recall and ROC-AUC, making it a useful choice when identifying as many potential departures as possible is important.
+- XGBoost achieves higher Precision and PR-AUC, reducing false-positive predictions while maintaining a comparable F1-score.
 
-- Test-set performance metrics.
-- Confusion matrix.
-- Precision-recall curve and selected F1 threshold.
-- Calibration comparison before and after Platt Scaling.
-- Comparison of the three imbalance-handling strategies.
-- Cross-validation stability analysis.
-- Classification report.
-- Individual employee predictions and estimated attrition probabilities.
+The results illustrate the importance of evaluating multiple metrics rather than relying exclusively on accuracy.
 
-## 5. Installation & Execution
+## 4. Model Interpretability
+
+### Logistic Regression: Odds Ratios
+
+The Logistic Regression model provides interpretable coefficients through Odds Ratios.
+
+Selected factors associated with increased estimated attrition odds include:
+
+- MonthlyIncome.
+- JobRole: Human Resources.
+- JobRole: Sales Representative.
+- BusinessTravel: Travel Frequently.
+- MaritalStatus: Single.
+
+Selected factors associated with reduced estimated attrition odds include:
+
+- JobLevel.
+- OverTime: No.
+- JobRole: Research Director.
+- BusinessTravel: Non-Travel.
+- TotalWorkingYears.
+
+Numerical predictors are standardized, so their Odds Ratios represent a one-standard-deviation change. Categorical coefficients are interpreted relative to their reference categories.
+
+These associations are model-based and should not be interpreted as causal effects.
+
+### XGBoost: Feature Importance
+
+The XGBoost model provides feature importance scores to identify influential predictors.
+
+Top identified features include:
+
+1. JobLevel.
+2. YearsAtCompany.
+3. TotalWorkingYears.
+4. JobInvolvement.
+5. MaritalStatus: Single.
+6. OverTime.
+7. WorkLifeBalance.
+8. PromoGap.
+9. MonthlyIncome.
+10. Age.
+
+Feature importance indicates predictive contribution, not causality or the direction of an effect.
+
+## 5. Visual Analytics
+
+The project also includes a Power BI report for exploring workforce characteristics and attrition patterns.
+
+The repository contains a Streamlit visualization script. Its current implementation references a previous Logistic Regression metadata pipeline and requires alignment with the latest `logistic_attrition.py` and `xgboost_attrition.py` model artifacts before being used with these experiments.
+
+## 6. Installation & Execution
 
 ### Requirements
 
@@ -188,46 +255,54 @@ git clone https://github.com/Meriamsikini/HR-Analytics-and-Attrition-Prediction.
 cd HR-Analytics-and-Attrition-Prediction
 ```
 
-Create and activate a virtual environment:
+Create a virtual environment:
 
 ```bash
 python -m venv .venv
 ```
 
-Windows:
+Activate it on Windows:
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1
 ```
 
 Install dependencies:
 
 ```bash
 pip install -r requirements.txt
+pip install xgboost
 ```
 
-### Train the model
+### Train Logistic Regression
 
 ```bash
-python scripts/train_logistic_regression_f1.py
+python scripts/logistic_attrition.py --out models/trained_models/logreg_attrition.joblib
 ```
 
-The training script generates:
-- The calibrated Logistic Regression model.
-- Model metadata and evaluation results.
-- Dataset balancing and evaluation outputs.
-
-### Launch the Streamlit dashboard
+Optional arguments:
 
 ```bash
-streamlit run scripts/Visualise_The_prediction.py
+python scripts/logistic_attrition.py --repeats 3 --side all
 ```
 
-**Note:** The dashboard metadata path must point to `models/metadata.json` to match the current training script.
+### Train XGBoost
+
+```bash
+python scripts/xgboost_attrition.py --out models/trained_models/xgb_attrition.joblib
+```
+
+Optional arguments:
+
+```bash
+python scripts/xgboost_attrition.py --trials 30 --repeats 3 --side all
+```
+
+The training scripts save the fitted pipeline, selected strategy, decision threshold, and feature information in Joblib format.
 
 ## Technologies
 
-Python · Pandas · NumPy · Scikit-learn · Imbalanced-learn · Joblib · Matplotlib · Seaborn · Streamlit · Power BI
+Python · Pandas · NumPy · Scikit-learn · Imbalanced-learn · XGBoost · Optuna · Joblib · Matplotlib · Seaborn · Streamlit · Power BI
 
 ## Author
 
