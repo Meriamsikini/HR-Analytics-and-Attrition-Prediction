@@ -101,15 +101,6 @@ The visualization component complements the machine learning pipeline by providi
 - Identify patterns and factors associated with employee turnover.
 - Present analytical findings through interactive visualizations to support HR decision-making.
 
-### End-to-End Project Workflow
-
-The project combines three complementary dimensions:
-
-1. **Data Analytics:** Data cleaning, exploratory data analysis, feature engineering, and statistical exploration.
-2. **Business Intelligence:** Interactive Power BI dashboard for HR data visualization and insight communication.
-3. **Predictive Analytics:** Logistic Regression and XGBoost development, comparison, and evaluation using different class-imbalance strategies.
-
-This workflow connects raw HR data to business insights and predictive modeling, covering the main stages of a Data Science project.
 ## 3. Machine Learning Methodology
 
 Two classification approaches are independently developed and evaluated.
