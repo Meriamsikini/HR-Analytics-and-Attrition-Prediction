@@ -87,7 +87,7 @@ Several additional HR indicators are constructed:
 | `PromoMissing` | Indicator for missing or invalid promotion dates. |
 
 
-## Business Intelligence & Data Visualization
+## 2. Business Intelligence & Data Visualization
 
 ### Power BI Dashboard
 
@@ -110,7 +110,7 @@ The project combines three complementary dimensions:
 3. **Predictive Analytics:** Logistic Regression and XGBoost development, comparison, and evaluation using different class-imbalance strategies.
 
 This workflow connects raw HR data to business insights and predictive modeling, covering the main stages of a Data Science project.
-## 2. Machine Learning Methodology
+## 3. Machine Learning Methodology
 
 Two classification approaches are independently developed and evaluated.
 
@@ -215,7 +215,7 @@ Both models achieve comparable F1-scores on the independent test set.
 
 The results illustrate the importance of evaluating multiple metrics rather than relying exclusively on accuracy.
 
-## 4. Model Interpretability
+## 5. Model Interpretability
 
 ### Logistic Regression: Odds Ratios
 
@@ -260,13 +260,12 @@ Top identified features include:
 
 Feature importance indicates predictive contribution, not causality or the direction of an effect.
 
-## 5. Visual Analytics
+## 6. Visual Analytics
 
-The project also includes a Power BI report for exploring workforce characteristics and attrition patterns.
 
 The repository contains a Streamlit visualization script. Its current implementation references a previous Logistic Regression metadata pipeline and requires alignment with the latest `logistic_attrition.py` and `xgboost_attrition.py` model artifacts before being used with these experiments.
 
-## 6. Installation & Execution
+## 7. Installation & Execution
 
 ### Requirements
 
