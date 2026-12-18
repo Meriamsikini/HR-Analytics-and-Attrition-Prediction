@@ -208,7 +208,7 @@ def main():
     ap.add_argument("--side", choices=["all", "head", "theirs"], default="all")
     ap.add_argument("--trials", type=int, default=30, help="essais Optuna PAR stratégie")
     ap.add_argument("--repeats", type=int, default=3, help="répétitions de la CV 5 plis")
-    ap.add_argument("--out", default="xgb_attrition2.joblib")
+    ap.add_argument("--out", default="xgb_attrition.joblib")
     args = ap.parse_args()
 
     df = read_full_csv(Path(args.data), args.side)
