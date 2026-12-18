@@ -31,6 +31,7 @@ Thumbs.db
 /scripts/*
 !/scripts/logistic_attrition2.py
 !/scripts/xgboost_attrition2.py
+!/scripts/Visualise_The_prediction.py
 
 # Ignore model outputs except the two requested estimators.
 /models/*

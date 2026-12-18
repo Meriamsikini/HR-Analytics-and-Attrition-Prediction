@@ -10,12 +10,7 @@ import seaborn as sns
 import streamlit as st
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = PROJECT_ROOT / "data" / "HR-Employees-cleaning.csv"
-METADATA_PATH = PROJECT_ROOT / "models" / "metadata.json"
-MODEL_KEY = "logistic_regression"
-
 METADATA_PATH = PROJECT_ROOT / "models" / "metadata.json"
 MODEL_KEY = "logistic_regression"
 
